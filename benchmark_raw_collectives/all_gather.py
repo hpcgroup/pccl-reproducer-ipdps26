@@ -6,7 +6,6 @@ import os
 from argparse import ArgumentParser
 import csv
 from pccl import ProcessGroups, all_gather_2D, _all_gather
-from pccl.build_kernels import build as build_pccl
 from benchmark_raw_collectives.utils import time_something, init, allclose
 
 def get_gpu_counts_and_job_id():
@@ -42,14 +41,6 @@ if __name__ == "__main__":
                         default="bf16")
     args = parser.parse_args()
     
-    if args.use_pccl_cpp_backend:
-        if dist.get_rank() == 0:
-            build_pccl()
-            MPI.COMM_WORLD.Barrier()
-        else:
-            MPI.COMM_WORLD.Barrier()
-            build_pccl()
-
     gpu_count, slurm_job_id = get_gpu_counts_and_job_id()
     sizes = np.array([1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]) 
     unit = "MB"
