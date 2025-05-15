@@ -51,7 +51,7 @@ export MPICH_GPU_ALLREDUCE_USE_KERNEL=1
 # collecting counter data
 #export MPICH_OFI_CXI_COUNTER_REPORT=5
 
-SCRIPT="python -u benchmark_raw_collectives/all_gather.py \
+SCRIPT="python -u benchmark_raw_collectives/reduce_scatter.py \
         --num-gpus-per-node $GPUS_PER_NODE \
         --machine perlmutter \
         --library pccl --test"
