@@ -46,7 +46,11 @@ def build():
 
     # Build path
     srcpath = pathlib.Path(__file__).parent.absolute() / "src"
-    buildpath = pathlib.Path(__file__).parent.absolute() / 'build'
+    if torch.version.hip is None:
+        buildpath = pathlib.Path(__file__).parent.absolute() / 'build'
+    else:
+        # on Frontier system
+        buildpath = pathlib.Path('/') / 'mnt' / 'bb' / os.environ['USER']
     _create_build_dir(buildpath)
 
     # Helper function to build the kernels.
@@ -71,7 +75,7 @@ def build():
 
     
     if torch.version.hip is not None:
-        extra_include_paths=["/opt/rocm-6.2.4/include"]
+        extra_include_paths=[f"{os.getenv('ROCM_PATH')}/include"]
     else:
         extra_include_paths=[]
 
@@ -87,7 +91,7 @@ def build():
                             '-x hip',
                             ]
          extra_link_flags = ['-lamdhip64', 
-                             '-L/opt/rocm-6.2.4/lib']
+                             f'-L{os.getenv("ROCM_PATH")}/lib']
          extra_c_flags = []
     else:
          extra_cuda_flags = ['-U__CUDA_NO_HALF_OPERATORS__',
@@ -101,6 +105,7 @@ def build():
     extra_c_flags += ['-O3', '-std=c++17', "-I"+mpi4py.get_include()] 
     sources=[srcpath / 'pccl.cpp', 
              srcpath / 'all_gather.cpp', 
+             srcpath / 'all_reduce.cpp', 
              srcpath / 'reduce_scatter.cpp',
              srcpath / 'common.cu']
 

@@ -42,13 +42,19 @@ if __name__ == "__main__":
                         default="bf16")
     args = parser.parse_args()
     
-    if args.use_pccl_cpp_backend:
-        if dist.get_rank() == 0:
+    if args.use_pccl_cpp_backend and args.library == 'pccl':
+        if args.machine == 'frontier':
+            # use this on frontier (build in node-local NVMe)
             build_pccl()
             MPI.COMM_WORLD.Barrier()
         else:
-            MPI.COMM_WORLD.Barrier()
-            build_pccl()
+            # use this on pm and other machines
+            if dist.get_rank() == 0:
+                build_pccl()
+                MPI.COMM_WORLD.Barrier()
+            else:
+                MPI.COMM_WORLD.Barrier()
+                build_pccl()
 
     gpu_count, slurm_job_id = get_gpu_counts_and_job_id()
     sizes = np.array([1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]) 
@@ -75,10 +81,11 @@ if __name__ == "__main__":
                                 f"gpus_{gpu_count}_slurm_{slurm_job_id}.csv")
     
     with open(csv_filename, "w", newline="") as f:
-        writer = csv.writer(f)
-        # Write the header
-        header = ["gpu_count", "slurm_job_id", "output_size", "unit", f"time_{args.library}"]
-        writer.writerow(header)
+        if dist.get_rank() == 0:
+            writer = csv.writer(f)
+            # Write the header
+            header = ["gpu_count", "slurm_job_id", "output_size", "unit", f"time_{args.library}", f"time_{args.library}_MPI_Wtime"]
+            writer.writerow(header)
 
         for size in sizes:
             if dist.get_rank() == 0:
@@ -92,10 +99,11 @@ if __name__ == "__main__":
             input_tensor = torch.randn((input_buffer_numel,), dtype=dtype, device="cuda")
             output_tensor_gold = torch.empty((output_buffer_numel,), dtype=dtype, device="cuda")
 
-            time = time_something(function, 
+            time, mpi_Wtime = time_something(function, 
                                   output_tensor, 
                                   input_tensor, 
                                   group=pg, 
+                                  directly_call_mpi = args.library == "mpi",
                                   use_rd=use_rd, 
                                   use_pccl_cpp_backend=args.use_pccl_cpp_backend)
 
@@ -104,11 +112,11 @@ if __name__ == "__main__":
                 assert allclose(output_tensor, output_tensor_gold)
 
             if dist.get_rank() == 0:
-                print(f"time_{args.library} = {time:.2f} ms")                
+                print(f"time_{args.library} = {time:.2f} ms, MPI_Wtime = {mpi_Wtime:.2f} ms")                
 
             if dist.get_rank() == 0:
                 print("===============================")
-                writer.writerow([gpu_count, slurm_job_id, size, unit, time])
+                writer.writerow([gpu_count, slurm_job_id, size, unit, time, mpi_Wtime])
         
         if args.test and dist.get_rank() == 0:
             print("All tests passed! PCCL outputs match NCCL outputs!")
