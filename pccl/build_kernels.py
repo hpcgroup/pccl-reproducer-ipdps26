@@ -16,6 +16,7 @@ from torch.utils import cpp_extension
 os.environ["TORCH_CUDA_ARCH_LIST"] = ""
 
 BUILT=False
+_cpp_module = None
 
 import mpi4py
 
@@ -56,7 +57,8 @@ def build():
         else:
             extra_cuda_cflags=['-O3',
                                '-gencode', 'arch=compute_70,code=sm_70',
-                               '--use_fast_math'] + extra_cuda_flags + cc_flag
+                               '--use_fast_math',
+                               '-allow-unsupported-compiler'] + extra_cuda_flags + cc_flag
 
         return cpp_extension.load(
             name=name,
@@ -104,15 +106,15 @@ def build():
              srcpath / 'reduce_scatter.cpp',
              srcpath / 'common.cu']
 
-   
-
     pccl = _cpp_extention_load_helper(
         "pccl",
-        sources, 
+        sources,
         extra_c_flags,
-        extra_cuda_flags, 
-        extra_include_paths, 
+        extra_cuda_flags,
+        extra_include_paths,
         extra_link_flags)
+    global _cpp_module
+    _cpp_module = pccl
     BUILT = True
 
 def _get_cuda_bare_metal_version(cuda_dir):

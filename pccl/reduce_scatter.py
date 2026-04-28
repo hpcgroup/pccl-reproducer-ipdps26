@@ -182,7 +182,8 @@ def _reduce_scatter(
     elif isinstance(group, MPI.Comm):
         # make sure that the cpu is synchronized with the current stream
         if use_pccl_cpp_backend:
-                import pccl as pccl_cpp
+                import pccl.build_kernels as _bk
+                pccl_cpp = _bk._cpp_module
                 request = pccl_cpp.reduce_scatter_mpi(output_tensor, 
                                               input_tensor, 
                                               group,

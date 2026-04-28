@@ -4,17 +4,10 @@ RED='\033[0;31m'
 GREEN='\033[0;32m'
 NC='\033[0m' # No Color
 
-WRKSPC=$SCRATCH
+WRKSPC=/global/u1/e/egencer/scratch/plexus/
 # everything will be installed in $WRKSPC
 
-ENV_NAME="pccl-venv"
-# this is the name of your python venv, change if needed
-
-cd $WRKSPC
-echo -e "${RED}Creating Python Environment in $WRKSPC:${GREEN}"
-module load python 
-python -m venv $WRKSPC/$ENV_NAME 
-module unload python
+ENV_NAME="plexus-env"
 
 echo -e "${RED}Installing Dependencies:${GREEN}"
 
